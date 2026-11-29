@@ -1,84 +1,133 @@
+import argparse
+import ipaddress
+import sys
+from collections import defaultdict
+from pathlib import Path
 
-# Project 7: Log File Analyzer
-# Python Security Toolkit
+DEFAULT_THRESHOLD = 3
 
-import os
+# Used when no log file is given. Format: STATUS username ip_address
+SAMPLE_LOGS = [
+    "FAILED alice 192.168.1.10",
+    "SUCCESS alice 192.168.1.10",
+    "FAILED bob 192.168.1.20",
+    "FAILED admin 192.168.1.50",
+    "FAILED admin 192.168.1.50",
+    "FAILED root 192.168.1.50",
+    "FAILED admin 192.168.1.50",
+    "SUCCESS admin 192.168.1.50",
+    "SUCCESS john 192.168.1.20",
+    "FAILED john 192.168.1.20",
+    "THIS IS NOT A VALID LOG LINE",
+]
 
-filename = "login_logs.txt"
 
-# Create sample log file if it does not exist
-if not os.path.exists(filename):
-    sample_logs = [
-        "FAILED alice 192.168.1.10",
-        "SUCCESS alice 192.168.1.10",
-        "FAILED bob 192.168.1.20",
-        "FAILED admin 192.168.1.50",
-        "FAILED admin 192.168.1.50",
-        "FAILED admin 192.168.1.50",
-        "SUCCESS john 192.168.1.20",
-        "FAILED john 192.168.1.20"
-    ]
+def parse_line(line):
+    """Return (status, username, ip) or None if the line is invalid."""
+    parts = line.split()
+    if len(parts) != 3:
+        return None
+    status, username, ip_address = parts
+    status = status.upper()
+    if status not in ("FAILED", "SUCCESS"):
+        return None
+    try:
+        ipaddress.ip_address(ip_address)
+    except ValueError:
+        return None
+    return status, username, ip_address
 
-    with open(filename, "w") as file:
-        for log in sample_logs:
-            file.write(log + "\n")
 
-# Initialize counters
-successful_logins = 0
-failed_logins = 0
-failed_attempts = {}
-invalid_records = 0
+def analyze(lines, threshold):
+    """Analyse log lines (assumed to be in time order) and return a result dictionary."""
+    result = {"success": 0, "failed": 0, "invalid": 0}
+    failures = defaultdict(int)
+    users_tried = defaultdict(set)
+    breached = set()  # IPs with a successful login after repeated failures
 
-# Read and analyze the log file
-with open(filename, "r") as file:
-    for line in file:
-        details = line.strip().split()
-
-        if len(details) != 3:
-            invalid_records += 1
+    for raw in lines:
+        line = raw.strip()
+        if not line:
             continue
-
-        status, username, ip_address = details
-
+        record = parse_line(line)
+        if record is None:
+            result["invalid"] += 1
+            continue
+        status, username, ip_address = record
         if status == "FAILED":
-            failed_logins += 1
-
-            if ip_address in failed_attempts:
-                failed_attempts[ip_address] += 1
-            else:
-                failed_attempts[ip_address] = 1
-
-        elif status == "SUCCESS":
-            successful_logins += 1
-
+            result["failed"] += 1
+            failures[ip_address] += 1
+            users_tried[ip_address].add(username)
         else:
-            invalid_records += 1
+            result["success"] += 1
+            if failures[ip_address] >= threshold:
+                breached.add(ip_address)
 
-# Generate security report
-print("===== LOG FILE SECURITY ANALYZER =====")
+    result.update(failures=failures, users_tried=users_tried, breached=breached)
+    return result
 
-print("\nLog File:", filename)
-print("Successful Logins:", successful_logins)
-print("Failed Logins:", failed_logins)
-print("Invalid Records:", invalid_records)
 
-print("\n===== SUSPICIOUS IP ANALYSIS =====")
+def print_report(result, source, threshold):
+    print("===== LOG FILE SECURITY ANALYZER =====")
+    print("\nLog Source:", source)
+    print("Successful Logins:", result["success"])
+    print("Failed Logins:", result["failed"])
+    print("Invalid Records:", result["invalid"])
+    print(f"Alert threshold: {threshold} failed attempts from one IP")
 
-suspicious_count = 0
+    print("\n===== SUSPICIOUS IP ANALYSIS =====")
+    suspicious = 0
+    ranked = sorted(result["failures"].items(), key=lambda item: item[1], reverse=True)
+    for ip_address, count in ranked:
+        users = result["users_tried"][ip_address]
+        print("IP Address:", ip_address)
+        print("Failed Attempts:", count)
+        print("Usernames Tried:", ", ".join(sorted(users)))
+        flagged = False
+        if count >= threshold:
+            print("ALERT: Repeated failed logins (possible brute-force attempt).")
+            flagged = True
+        if len(users) >= threshold:
+            print("ALERT: Many different usernames tried (possible password spraying).")
+            flagged = True
+        if ip_address in result["breached"]:
+            print("CRITICAL: A successful login followed repeated failures. Investigate this account.")
+            flagged = True
+        if not flagged:
+            print("Status: Normal")
+        suspicious += flagged
+        print("-----------------------------")
 
-for ip, count in failed_attempts.items():
-    print("IP Address:", ip)
-    print("Failed Attempts:", count)
+    print("\n===== FINAL SECURITY SUMMARY =====")
+    print("Total Failed Logins:", result["failed"])
+    print("Suspicious IP Addresses:", suspicious)
+    print("IPs with success after repeated failures:", len(result["breached"]))
+    print("Analysis Completed.")
 
-    if count >= 3:
-        print("ALERT: Suspicious Activity Detected!")
-        suspicious_count += 1
+
+def main():
+    parser = argparse.ArgumentParser(description="Analyse login logs for suspicious activity.")
+    parser.add_argument("logfile", nargs="?", type=Path,
+                        help="log file with lines like 'FAILED alice 192.168.1.10' (default: built-in sample)")
+    parser.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD,
+                        help=f"failed attempts that trigger an alert (default: {DEFAULT_THRESHOLD})")
+    args = parser.parse_args()
+
+    if args.threshold < 1:
+        parser.error("--threshold must be at least 1")
+
+    if args.logfile is None:
+        lines, source = SAMPLE_LOGS, "built-in sample data"
     else:
-        print("Status: Normal")
+        try:
+            lines = args.logfile.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError as error:
+            print(f"Error reading '{args.logfile}': {error}", file=sys.stderr)
+            sys.exit(1)
+        source = str(args.logfile)
 
-    print("-----------------------------")
+    print_report(analyze(lines, args.threshold), source, args.threshold)
 
-print("\n===== FINAL SECURITY SUMMARY =====")
-print("Total Failed Logins:", failed_logins)
-print("Suspicious IP Addresses:", suspicious_count)
-print("Analysis Completed.")
+
+if __name__ == "__main__":
+    main()
