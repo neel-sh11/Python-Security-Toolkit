@@ -15,11 +15,26 @@ DEFAULT_SECURITY_CHECKS: Dict[str, bool] = {
     "Unused accounts disabled": False,
 }
 
+# Specific advice for the built-in checks. Other checks get a generic recommendation.
+RECOMMENDATIONS: Dict[str, str] = {
+    "Strong password policy": "Enforce a minimum length and block common passwords.",
+    "Multi-factor authentication": "Enable MFA on all accounts, starting with admin and email accounts.",
+    "Firewall enabled": "Enable the firewall and allow only the traffic that is needed.",
+    "Regular software updates": "Turn on automatic updates and patch critical issues quickly.",
+    "Antivirus protection": "Install endpoint protection and keep it updated.",
+    "Data backup enabled": "Schedule regular backups and test restoring them.",
+    "Unused accounts disabled": "Review accounts regularly and disable or delete unused ones.",
+}
+
+
+def recommendation_for(check: str) -> str:
+    return RECOMMENDATIONS.get(check, f"Review and improve: {check}.")
+
 
 def load_checks(input_path: Optional[Path]) -> Dict[str, bool]:
-    """Load security checks from a JSON file, or return the default sample checks."""
+    """Load security checks from a JSON file, or return a copy of the default sample checks."""
     if input_path is None:
-        return DEFAULT_SECURITY_CHECKS
+        return dict(DEFAULT_SECURITY_CHECKS)
 
     try:
         raw_data = json.loads(input_path.read_text(encoding="utf-8"))
@@ -31,7 +46,14 @@ def load_checks(input_path: Optional[Path]) -> Dict[str, bool]:
         print("Input JSON must be a non-empty object mapping check names to booleans.", file=sys.stderr)
         sys.exit(1)
 
-    return {str(key): bool(value) for key, value in raw_data.items()}
+    # bool("false") is True in Python, so only real JSON true/false values are accepted.
+    not_boolean = [str(key) for key, value in raw_data.items() if not isinstance(value, bool)]
+    if not_boolean:
+        print("These checks must be true or false (not text or numbers): " + ", ".join(not_boolean),
+              file=sys.stderr)
+        sys.exit(1)
+
+    return {str(key): value for key, value in raw_data.items()}
 
 
 def get_rating(score: float) -> str:
@@ -66,6 +88,7 @@ def evaluate_checks(checks: Dict[str, bool]) -> Tuple[int, List[str], float, str
 def build_report(score: float, rating: str, failed_checks: List[str], fmt: str) -> str:
     """Format the audit report as plain text or Markdown."""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    note = "All checks are weighted equally. This is a simplified self-assessment."
 
     if fmt == "md":
         lines = [
@@ -80,10 +103,11 @@ def build_report(score: float, rating: str, failed_checks: List[str], fmt: str) 
         lines.extend([f"- {item}" for item in failed_checks] if failed_checks else ["- No failed checks."])
         lines.extend(["", "## Recommendations"])
         lines.extend(
-            [f"- Review and improve: {item}" for item in failed_checks]
+            [f"- **{item}:** {recommendation_for(item)}" for item in failed_checks]
             if failed_checks
             else ["- All baseline checks passed."]
         )
+        lines.extend(["", f"*{note}*"])
         return "\n".join(lines) + "\n"
 
     lines = [
@@ -96,10 +120,11 @@ def build_report(score: float, rating: str, failed_checks: List[str], fmt: str) 
     lines.extend([f"- {item}" for item in failed_checks] if failed_checks else ["No failed checks."])
     lines.append("\nRecommendations:")
     lines.extend(
-        [f"- Review and improve: {item}" for item in failed_checks]
+        [f"- {item}: {recommendation_for(item)}" for item in failed_checks]
         if failed_checks
         else ["All baseline checks passed."]
     )
+    lines.append(f"\nNote: {note}")
     lines.append("\nAudit completed.")
     return "\n".join(lines) + "\n"
 
@@ -113,7 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--input",
         type=Path,
         default=None,
-        help="Path to a JSON file of check_name: boolean pairs (default: built-in sample)",
+        help="Path to a JSON file of check_name: true/false pairs (default: built-in sample)",
     )
     parser.add_argument(
         "-o",
@@ -146,7 +171,11 @@ def main() -> None:
     print(f"Security Rating: {rating}")
 
     report_content = build_report(score, rating, failed_checks, args.format)
-    args.output.write_text(report_content, encoding="utf-8")
+    try:
+        args.output.write_text(report_content, encoding="utf-8")
+    except OSError as error:
+        print(f"Error writing report '{args.output}': {error}", file=sys.stderr)
+        sys.exit(1)
 
     print("\nAudit report generated successfully!")
     print(f"File: {args.output}")
