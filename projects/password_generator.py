@@ -1,46 +1,48 @@
-
-
 import secrets
 import string
 
+MIN_LENGTH = 8
+MAX_LENGTH = 128
+
+
 def generate_password(length):
-    characters = (
-        string.ascii_letters +
-        string.digits +
-        string.punctuation
-    )
+    """Generate a random password with at least one of each character type."""
+    if not MIN_LENGTH <= length <= MAX_LENGTH:
+        raise ValueError(f"Length must be between {MIN_LENGTH} and {MAX_LENGTH}.")
 
-    password = []
+    characters = string.ascii_letters + string.digits + string.punctuation
 
-    # Ensure character variety
-    password.append(secrets.choice(string.ascii_uppercase))
-    password.append(secrets.choice(string.ascii_lowercase))
-    password.append(secrets.choice(string.digits))
-    password.append(secrets.choice(string.punctuation))
+    # Guarantee character variety
+    password = [
+        secrets.choice(string.ascii_uppercase),
+        secrets.choice(string.ascii_lowercase),
+        secrets.choice(string.digits),
+        secrets.choice(string.punctuation),
+    ]
 
     # Fill the remaining length
-    for _ in range(length - 4):
-        password.append(secrets.choice(characters))
+    password.extend(secrets.choice(characters) for _ in range(length - len(password)))
 
-    # Shuffle the password securely
+    # Shuffle securely so the guaranteed characters are not always first
     secrets.SystemRandom().shuffle(password)
-
     return "".join(password)
 
 
-print("===== SECURE PASSWORD GENERATOR =====")
-
-try:
-    length = int(input("Enter password length (minimum 8): "))
-
-    if length < 8:
-        print("Error: Password length must be at least 8.")
-    else:
+def main():
+    print("===== SECURE PASSWORD GENERATOR =====")
+    try:
+        length = int(input(f"Enter password length ({MIN_LENGTH}-{MAX_LENGTH}): "))
         password = generate_password(length)
+    except ValueError as error:
+        message = str(error)
+        print("Error:", message if message.startswith("Length") else "Please enter a valid number.")
+        return
 
-        print("\nGenerated Password:")
-        print(password)
-        print("\nPassword generated successfully.")
+    print("\nGenerated Password:")
+    print(password)
+    print("\nPassword generated successfully.")
+    print("Tip: store it in a password manager and use a different password for every account.")
 
-except ValueError:
-    print("Error: Please enter a valid number.")
+
+if __name__ == "__main__":
+    main()
