@@ -1,49 +1,55 @@
-
-import os
 import hashlib
 import mimetypes
-from datetime import datetime
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
 
-print("===== FILE METADATA INSPECTOR =====")
+CHUNK_SIZE = 4096
 
-with open("sample_document.txt", "w") as file:
-    file.write("This is a cybersecurity metadata test file.")
+# First bytes of common file types: (signature, description, expected extensions)
+SIGNATURES = [
+    (b"%PDF", "PDF document", {".pdf"}),
+    (b"PK\x03\x04", "ZIP-based archive or Office file", {".zip", ".docx", ".xlsx", ".pptx", ".jar", ".apk"}),
+    (b"\x89PNG\r\n\x1a\n", "PNG image", {".png"}),
+    (b"\xff\xd8\xff", "JPEG image", {".jpg", ".jpeg"}),
+    (b"GIF8", "GIF image", {".gif"}),
+    (b"MZ", "Windows executable (PE)", {".exe", ".dll", ".sys"}),
+    (b"\x7fELF", "Linux executable (ELF)", {"", ".so", ".elf", ".bin"}),
+]
 
-filename = "sample_document.txt"
 
-if not os.path.isfile(filename):
-    print("\nError: File not found.")
-else:
-    file_size = os.path.getsize(filename)
-
-    modified_time = os.path.getmtime(filename)
-    modified_date = datetime.fromtimestamp(
-        modified_time
-    ).strftime("%Y-%m-%d %H:%M:%S")
-
-    created_time = os.path.getctime(filename)
-    created_date = datetime.fromtimestamp(
-        created_time
-    ).strftime("%Y-%m-%d %H:%M:%S")
-
-    extension = os.path.splitext(filename)[1]
-
-    file_type, encoding = mimetypes.guess_type(filename)
-
+def calculate_sha256(path):
     sha256 = hashlib.sha256()
-
-    with open(filename, "rb") as file:
-        for chunk in iter(lambda: file.read(4096), b""):
+    with open(path, "rb") as file:
+        for chunk in iter(lambda: file.read(CHUNK_SIZE), b""):
             sha256.update(chunk)
+    return sha256.hexdigest()
 
-    print("\n===== METADATA REPORT =====")
-    print("File Name:", os.path.basename(filename))
-    print("Extension:", extension if extension else "No extension")
-    print("File Size:", file_size, "bytes")
-    print("File Type:", file_type or "Unknown")
-    print("Created Timestamp:", created_date)
-    print("Modified Timestamp:", modified_date)
-    print("SHA-256 Hash:", sha256.hexdigest())
 
-    print("\nInspection completed.")
+def format_time(timestamp):
+    """Format a timestamp in UTC so reports are comparable across systems."""
+    return datetime.fromtimestamp(timestamp, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
+
+def format_size(size):
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size} bytes" if unit == "bytes" else f"{size:.1f} {unit}"
+        size /= 1024
+
+
+def detect_signature(path):
+    """Return (description, expected_extensions) from the file's first bytes, or (None, None)."""
+    with open(path, "rb") as file:
+        header = file.read(8)
+    for magic, description, extensions in SIGNATURES:
+        if header.startswith(magic):
+            return description, extensions
+    return None, None
+
+
+def inspect_file(path):
+    stat = os.stat(path)
+    extension = os.path.splitext(path)[1].lower()
+    guessed_type, _ = mimet
