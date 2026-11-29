@@ -1,137 +1,91 @@
-Python Security Toolkit
+# Python Security Toolkit
 
-A collection of beginner-friendly Python projects focused on cybersecurity fundamentals, security automation, and practical programming.
+A collection of 12 beginner-friendly Python projects covering cybersecurity fundamentals: password security, hashing, file integrity, network scanning, log analysis and security reporting.
 
-This repository includes 12 small projects covering password security, file integrity, network scanning, log analysis, and other security-related concepts.
+> Built for learning. Some tools use simulated data and simplified checks, so they are **not** substitutes for professional security tools.
 
-Projects
+---
 
-01. Password Strength Checker
+## Projects at a Glance
 
-* Evaluates password strength using five basic security criteria.
-* Checks length, uppercase, lowercase, digits, and special characters.
-* Calculates a security score out of five.
-* Classifies passwords as weak, moderate, or strong.
-* Provides basic password improvement suggestions.
-  
-02. Secure Password Generator
+| # | Tool | Category | What it does | Key modules |
+|---|---|---|---|---|
+| 01 | Password Strength Checker | Passwords | Scores a password out of 5 on length, case, digits and symbols, then rates it weak, moderate or strong with tips | built-ins |
+| 02 | Secure Password Generator | Passwords | Generates random passwords with guaranteed character variety and length validation | `secrets` |
+| 03 | SHA-256 Text Hash Generator | Cryptography | Hashes user text (UTF-8) with SHA-256 and handles empty input | `hashlib` |
+| 04 | Login Attempt Analyzer | Monitoring | Counts failed logins per IP in predefined records and flags IPs with 3 or more failures | built-ins |
+| 05 | TCP Port Scanner | Network | Tests selected TCP ports on a target IP, shows service names and a summary | `socket` |
+| 06 | File Integrity Monitor | Monitoring | Hashes files in chunks and compares original and updated hashes to detect changes | `hashlib` |
+| 07 | Log File Analyzer | Monitoring | Reads a log file, counts successes and failures, finds invalid entries and flags suspicious IPs | built-ins |
+| 08 | IP Address Validator | Network | Validates IPv4 and IPv6 and classifies them as private, public or special-purpose | `ipaddress` |
+| 09 | Suspicious URL Checker | Network | Scores a URL on keywords, IP hostnames, length and HTTPS, then rates LOW, MEDIUM or HIGH | `urllib.parse` |
+| 10 | File Metadata Inspector | Forensics basics | Shows name, extension, size, timestamps, MIME type and SHA-256 of a file | `os`, `mimetypes` |
+| 11 | Caesar Cipher Tool | Cryptography | Encrypts and decrypts letters with a shift, keeping other characters unchanged | built-ins |
+| 12 | Security Audit Report Generator | Reporting | Checks predefined controls, scores them, suggests fixes and exports a text report | `datetime` |
 
-* Generates random passwords using Python’s secrets module.
-* Supports uppercase, lowercase, digits, and special characters.
-* Ensures character variety in every generated password.
-* Uses secure random selection and shuffling.
-* Validates password length before generation.
+---
 
-03. SHA-256 Text Hash Generator
+## Skills Demonstrated
 
-* Generates SHA-256 hashes from user-provided text.
-* Uses Python’s built-in hashlib module.
-* Converts text into UTF-8 before hashing.
-* Handles empty input.
-* Demonstrates basic cryptographic hashing and data integrity concepts.
+- Password security and secure random generation
+- Cryptographic hashing and file integrity checking
+- Network basics: TCP connections, IP classification
+- Log analysis and detection of repeated failed logins
+- Input validation and exception handling
+- Simple risk scoring and report generation
 
-04. Login Attempt Analyzer
+---
 
-* Analyses predefined login records using Python.
-* Tracks failed login attempts by IP address.
-* Identifies repeated failed authentication attempts.
-* Flags IP addresses with three or more failures.
-* Generates a basic login security report.
+## Getting Started
 
-05. TCP Port Scanner
+The tools use Python's standard library, so no extra packages are needed.
 
-* Scans selected TCP ports on a target IP address.
-* Uses Python’s socket module to establish TCP connections.
-* Identifies ports as open or closed/filtered.
-* Displays associated service names.
-* Generates a summary of the scanning results.
+```bash
+git clone https://github.com/neel-sh11/Python-Security-Toolkit.git
+cd Python-Security-Toolkit
+python3 <script_name>.py
+```
 
-06. File Integrity Monitor
+Replace `<script_name>` with the file of the tool you want to run.
 
-* Calculates SHA-256 hashes of files using Python’s hashlib module.
-* Reads file data in chunks for hashing.
-* Compares original and updated hash values.
-* Detects simulated file modifications.
-* Demonstrates basic file integrity monitoring.
+---
 
-07. Log File Analyzer
+## Responsible Use
 
-* Reads and analyses login records from a text file.
-* Tracks successful and failed login attempts.
-* Identifies invalid log entries.
-* Monitors repeated failed attempts by IP address.
-* Flags suspicious login activity.
-* Generates a basic security analysis report.
+- Run the **port scanner** only against systems you **own** or have **written permission** to test. Unauthorised scanning may be illegal.
+- Do not use these tools on real credentials, real logs or systems you do not control unless you are authorised to.
 
-08. IP Address Validator
+---
 
-* Validates IPv4 and IPv6 addresses.
-* Identifies address types using Python’s ipaddress module.
-* * Classifies addresses as private, public, or special-purpose.
-* Handles invalid input using exception handling.
+## Security Notes and Limitations
 
-09. Suspicious URL Checker
+- **SHA-256 is a hash, not encryption.** It supports integrity checks. It is not a way to store passwords.
+- **The Caesar cipher is not secure.** It is here to teach substitution ciphers only.
+- **Checkers are heuristics.** The password, URL and audit tools use simple rules that can miss real threats or flag safe input.
+- **Some tools use predefined or simulated data**, so results are demonstrations, not real findings.
 
-* Analyses URLs using Python’s urllib.parse module.
-* Checks for suspicious keywords and unusual URL patterns.
-* Identifies IP addresses used as hostnames.
-* Checks URL length and HTTPS usage.
-* Calculates a basic risk score.
-* Generates a LOW, MEDIUM, or HIGH risk assessment.
-  
-10. File Metadata Inspector
+---
 
-* Extracts basic file metadata using Python’s os module.
-* Displays file name, extension, size, and timestamps.
-* Identifies the estimated MIME type using mimetypes.
-* Calculates the file’s SHA-256 hash.
-* Generates a simple file metadata report.
+## Possible Next Steps
 
-11. Caesar Cipher Tool
+- Add sample output for each tool
+- Add command-line arguments instead of hard-coded values
+- Add basic unit tests
+- Add logging and clearer error messages
 
-* Encrypts and decrypts text using a shift-based substitution technique.
-* Supports uppercase and lowercase letters.
-* Preserves spaces, numbers, and special characters.
-* Validates shift values and handles invalid input.
+---
 
-12. Security Audit Report Generator
+## Disclaimer
 
-* Evaluates predefined security controls using Python.
-* Identifies passed and failed security checks.
-* Calculates an overall security score.
-* Assigns a basic security rating.
-* Generates recommendations for failed controls.
-* Exports the audit summary to a text file.
+These projects are for educational purposes only. They are not production-grade security tools or professional assessments.
 
-Technologies Used
+## License
 
-* Python 3
-* hashlib
-* secrets
-* socket
-* ipaddress
-* urllib
-* os
-* datetime
-* mimetypes
+Released under the MIT License.
 
-Learning Objectives
+## Author
 
-* Understand cybersecurity fundamentals.
-* Explore password security and cryptographic hashing.
-* Practise basic network and log analysis.
-* Learn file integrity monitoring.
-* Develop Python scripting and problem-solving skills.
+**Neelkumar Shrimali** — Cybersecurity | Security Monitoring | Python Automation | Information Security
 
-Disclaimer
-
-These projects are developed for educational purposes. Some tools use simulated data and simplified security checks. They are not substitutes for professional security tools or production-grade assessments.
-
-About
-
-Created as part of my learning journey in Python and cybersecurity.
-
-Focus Areas: Cybersecurity | Security Monitoring | Python Automation | Information Security
-
-Author: Neel
-
+- GitHub: [neel-sh11](https://github.com/neel-sh11)
+- LinkedIn: Neel Shrimali
